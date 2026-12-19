@@ -24,6 +24,12 @@ import xonsh.xoreutils.which as xxw
 import xonsh.xoreutils.xcontext as xxt
 from xonsh.built_ins import XSH
 from xonsh.cli_utils import Annotated, Arg, ArgParserAlias
+from xonsh.codecache import (
+    get_cache_filename,
+    script_cache_check,
+    should_use_cache,
+    update_cache,
+)
 from xonsh.dirstack import _get_cwd, cd, dirs, popd, pushd
 from xonsh.environ import locate_binary, make_args_env
 from xonsh.foreign_shells import (
@@ -1190,6 +1196,31 @@ source_foreign = SourceForeignAlias(
 )
 
 
+def _source_code(fpath, encoding, errors, ctx):
+    """The code ``source`` runs for ``fpath``.
+
+    With ``$XONSH_CACHE_SCRIPTS``, it is compiled once and then read from the
+    script cache, as for the run control files, until the file changes. A
+    ``.py`` file is parsed as xonsh all the same. Otherwise it is the source text.
+    """
+    execer = XSH.execer
+    cachefname = None
+    if execer is not None and should_use_cache(execer, "exec"):
+        cachefname = get_cache_filename(fpath, code=False)
+        run_cached, ccode = script_cache_check(fpath, cachefname)
+        if run_cached:
+            return ccode
+    with open(fpath, encoding=encoding, errors=errors) as fp:
+        src = fp.read()
+    if not src.endswith("\n"):
+        src += "\n"
+    if cachefname is None:
+        return src
+    ccode = execer.compile(src, mode="exec", glbs=ctx, locs=ctx, filename=fpath)
+    update_cache(ccode, cachefname)
+    return ccode
+
+
 def source_alias_fn(
     files: Annotated[list[str], Arg(nargs="+")], ignore_ext=False, _stdin=None
 ):
@@ -1231,10 +1262,6 @@ def source_alias_fn(
                 "e.g. `source-bash script.sh`. "
                 "Use `-e` to ignore extension checking and source the file."
             )
-        with open(fpath, encoding=encoding, errors=errors) as fp:
-            src = fp.read()
-        if not src.endswith("\n"):
-            src += "\n"
         ctx = XSH.ctx
         updates = {"__file__": fpath, "__name__": os.path.abspath(fpath)}
         with (
@@ -1242,9 +1269,10 @@ def source_alias_fn(
             swap_values(ctx, updates),
         ):
             try:
+                code = _source_code(fpath, encoding, errors, ctx)
                 # ``locs`` given: otherwise the compiler takes this frame's
                 # variables (``env``, ``files``, ...) for names the file defines
-                XSH.builtins.execx(src, "exec", ctx, ctx, filename=fpath)
+                XSH.builtins.execx(code, "exec", ctx, ctx, filename=fpath)
             except SyntaxError:
                 print_color(
                     "You may be attempting to source non-xonsh file: "

@@ -23,6 +23,8 @@ def mockopen(xession, monkeypatch):
 @pytest.fixture
 def mocked_execx_checker(xession, monkeypatch):
     checker = []
+    # the files are fake: the source text reaches execx, not cached code
+    xession.env["XONSH_CACHE_SCRIPTS"] = False
 
     def mocked_execx(src, *args, **kwargs):
         checker.append(src.strip())
