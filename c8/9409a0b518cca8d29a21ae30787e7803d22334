@@ -1,0 +1,23 @@
+tests/aliases/test_source.py
+  s_9aea1ebc7d7d08::t_6473ebb94f3330 26-27
+tests/aliases/test_source_llm.py
+  s_9aea1ebc7d7d08::t_377859bb642799 1-2,17,166-169,172,181-247
+xonsh/aliases.py
+  s_9aea1ebc7d7d08::t_6fdd406153afd7 27-32,1199-1223,1272,1275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c89409a0b518cca8d29a21ae30787e7803d22334",
+  "prompts": {},
+  "sessions": {
+    "s_9aea1ebc7d7d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee13f953-c4ee-4c99-a1f9-758f7a4bbefb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    }
+  }
+}
