@@ -1,4 +1,5 @@
-"""LLM-generated tests for the ``source-foreign`` family (issue #4977).
+"""LLM-generated tests for ``source`` and the ``source-foreign`` family
+(issue #4977).
 
 Covers the user-facing error path of :func:`xonsh.aliases.source_foreign_fn`
 when the foreign shell subprocess fails. The legacy message was
@@ -17,7 +18,7 @@ import os.path
 
 import pytest
 
-from xonsh.aliases import make_default_aliases, source_foreign_fn
+from xonsh.aliases import make_default_aliases, source_alias_fn, source_foreign_fn
 
 
 def test_source_foreign_failure_message_is_helpful(monkeypatch, xession):
@@ -152,3 +153,23 @@ def test_source_foreign_explicit_sourcer_still_wins(monkeypatch, xession):
     source_foreign_fn("bash", ["/etc/profile"], sourcer=".")
 
     assert calls["kwargs"]["prevcmd"] == ". /etc/profile"
+
+
+@pytest.fixture
+def real_execx(xession, monkeypatch):
+    """``source`` runs the code: the mocked session has no ``execx``."""
+    monkeypatch.setattr(xession.builtins, "execx", xession.execer.exec)
+
+
+@pytest.mark.usefixtures("real_execx")
+def test_source_runs_a_word_named_like_its_own_variables(xession, tmp_path, monkeypatch):
+    """``env`` is a variable of ``source`` itself, not a name the file or the
+    session defines: the line runs the command (it raised ``NameError``)."""
+    ran = []
+    monkeypatch.setattr(
+        xession, "subproc_captured_hiddenobject", lambda *cmds, **kw: ran.append(cmds)
+    )
+    script = tmp_path / "a.xsh"
+    script.write_text("env\n")
+    source_alias_fn([str(script)])
+    assert len(ran) == 1

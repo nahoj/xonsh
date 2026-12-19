@@ -1242,7 +1242,9 @@ def source_alias_fn(
             swap_values(ctx, updates),
         ):
             try:
-                XSH.builtins.execx(src, "exec", ctx, filename=fpath)
+                # ``locs`` given: otherwise the compiler takes this frame's
+                # variables (``env``, ``files``, ...) for names the file defines
+                XSH.builtins.execx(src, "exec", ctx, ctx, filename=fpath)
             except SyntaxError:
                 print_color(
                     "You may be attempting to source non-xonsh file: "
