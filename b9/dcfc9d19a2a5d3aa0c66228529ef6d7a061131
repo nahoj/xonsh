@@ -1,0 +1,23 @@
+tests/test_environ.py
+  s_5900bce7ca7bfc::t_d5327e7c3dc73a 224-258
+xonsh/environ.py
+  s_5900bce7ca7bfc::t_d7c6c64b69f5cd 2778-2779,2784-2788,2792
+  s_5900bce7ca7bfc::t_5037359d6b8148 3003-3005
+  s_5900bce7ca7bfc::t_725844754c82dc 3000-3002,3006-3016
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b9dcfc9d19a2a5d3aa0c66228529ef6d7a061131",
+  "prompts": {},
+  "sessions": {
+    "s_5900bce7ca7bfc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e15051b6-e40a-4370-b3b6-fc5f0a6deaa0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    }
+  }
+}
