@@ -1,0 +1,19 @@
+tests/test_main.py
+  s_d90dcecb455c7c::t_8a73bda66498b5 495-504,507,510-514
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "476227f2a92626f1fd2ae5b09da6cebab00f885b",
+  "prompts": {},
+  "sessions": {
+    "s_d90dcecb455c7c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "61613276-b479-4767-a9ed-d0ef7943fa66",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    }
+  }
+}
