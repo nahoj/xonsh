@@ -1,0 +1,21 @@
+tests/test_commands_cache_llm.py
+  s_d90dcecb455c7c::t_a2da54287afdad 1-54
+xonsh/commands_cache.py
+  s_d90dcecb455c7c::t_52c614d0c36489 12,435-436,568-586
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c90fb4b100b9ee44e8bd2c27a85dcaecc79ecfdd",
+  "prompts": {},
+  "sessions": {
+    "s_d90dcecb455c7c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "61613276-b479-4767-a9ed-d0ef7943fa66",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    }
+  }
+}
