@@ -1,0 +1,19 @@
+tests/xintegration/test_integrations.py
+  s_d90dcecb455c7c::t_d2b97774f82de4 1414-1417
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "db9aab038ac426f3d9fa5714fa001cead1845a3a",
+  "prompts": {},
+  "sessions": {
+    "s_d90dcecb455c7c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "61613276-b479-4767-a9ed-d0ef7943fa66",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    }
+  }
+}
