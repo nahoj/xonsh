@@ -2926,6 +2926,7 @@ class Env(cabc.MutableMapping):
             elif key in self._d:
                 self._del_item(key)
             return
+        val = self._without_self_reference(key, val)
         if check_sync and key in self._vars:
             if self._vars[key].deprecated:
                 sync_txt = (
@@ -3015,6 +3016,38 @@ class Env(cabc.MutableMapping):
 
     def __delitem__(self, key):
         self._del_item(key)
+
+    def _without_self_reference(self, key, val):
+        """Replace the self-references of a new value of a path variable.
+
+        An :class:`EnvPath` keeps its entries as text and expands them at each
+        read, so an entry ``$PATH`` of ``$PATH`` would read itself forever.
+        In a string or a list assigned to such a variable, each entry that is
+        only ``$NAME`` or ``${NAME}`` is replaced by the entries the variable
+        holds, as stored. Other references stay.
+        """
+        if isinstance(val, str):
+            entries = val.split(os.pathsep)
+        elif isinstance(val, list | tuple):
+            entries = val
+        else:
+            return val
+        own = (f"${key}", f"${{{key}}}")
+        if not any(isinstance(e, str) and e in own for e in entries):
+            return val
+        held = self.get(key)
+        if isinstance(held, EnvPath):
+            held = held._l
+        elif not (
+            isinstance(held, list | tuple)
+            and self.get_converter(key) is str_to_env_path  # a path's default
+        ):
+            return val
+        return [
+            part
+            for e in entries
+            for part in (held if isinstance(e, str) and e in own else [e])
+        ]
 
     def _del_item(self, key, thread_local=False):
         if key in self._d:
