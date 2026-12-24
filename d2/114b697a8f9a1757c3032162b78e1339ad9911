@@ -1,0 +1,21 @@
+tests/test_environ_llm.py
+  s_20752ade8751df::t_1218802f762a7f 398-429
+xonsh/environ.py
+  s_20752ade8751df::t_89979321ce85ac 2909,2992-3023
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d2114b697a8f9a1757c3032162b78e1339ad9911",
+  "prompts": {},
+  "sessions": {
+    "s_20752ade8751df": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "baf62877-9ad2-47af-b082-0a839210f1b8",
+        "model": "unknown"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    }
+  }
+}
