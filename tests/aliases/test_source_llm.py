@@ -1,4 +1,5 @@
-"""LLM-generated tests for the ``source-foreign`` family (issue #4977).
+"""LLM-generated tests for ``source`` (its script cache) and the
+``source-foreign`` family (issue #4977).
 
 Covers the user-facing error path of :func:`xonsh.aliases.source_foreign_fn`
 when the foreign shell subprocess fails. The legacy message was
@@ -13,11 +14,12 @@ diagnosis was wrong for the most common real-world cause (a sourced
 """
 
 import functools
+import os
 import os.path
 
 import pytest
 
-from xonsh.aliases import make_default_aliases, source_foreign_fn
+from xonsh.aliases import make_default_aliases, source_alias_fn, source_foreign_fn
 
 
 def test_source_foreign_failure_message_is_helpful(monkeypatch, xession):
@@ -152,3 +154,94 @@ def test_source_foreign_explicit_sourcer_still_wins(monkeypatch, xession):
     source_foreign_fn("bash", ["/etc/profile"], sourcer=".")
 
     assert calls["kwargs"]["prevcmd"] == ". /etc/profile"
+
+
+@pytest.fixture
+def real_execx(xession, monkeypatch):
+    """``source`` runs the code: the mocked session has no ``execx``."""
+    monkeypatch.setattr(xession.builtins, "execx", xession.execer.exec)
+
+
+@pytest.mark.usefixtures("real_execx")
+@pytest.mark.parametrize("cache", [True, False])
+def test_source_runs_a_word_named_like_its_own_variables(
+    xession, tmp_path, monkeypatch, cache
+):
+    """``env`` is a variable of ``source`` itself, not a name the file or the
+    session defines: the line runs the command (it raised ``NameError``)."""
+    xession.env["XONSH_CACHE_SCRIPTS"] = cache
+    ran = []
+    monkeypatch.setattr(
+        xession, "subproc_captured_hiddenobject", lambda *cmds, **kw: ran.append(cmds)
+    )
+    script = tmp_path / "a.xsh"
+    script.write_text("env\n")
+    source_alias_fn([str(script)])
+    assert len(ran) == 1
+
+
+@pytest.fixture
+def compile_calls(xession, real_execx, monkeypatch):
+    """The files ``xession.execer.compile`` is asked to compile."""
+    calls = []
+    compile_ = xession.execer.compile
+
+    def counting_compile(*args, **kwargs):
+        calls.append(kwargs.get("filename"))
+        return compile_(*args, **kwargs)
+
+    monkeypatch.setattr(xession.execer, "compile", counting_compile)
+    return calls
+
+
+def test_source_compiles_a_file_once(xession, tmp_path, compile_calls):
+    script = tmp_path / "a.xsh"
+    script.write_text("x = 1 + 1\n")
+    source_alias_fn([str(script)])
+    xession.ctx["x"] = None
+    source_alias_fn([str(script)])
+    assert xession.ctx["x"] == 2
+    assert compile_calls == [str(script)]
+
+
+def test_source_recompiles_a_changed_file(xession, tmp_path, compile_calls):
+    script = tmp_path / "a.xsh"
+    script.write_text("x = 1\n")
+    source_alias_fn([str(script)])
+    script.write_text("x = 2\n")
+    later = os.stat(script).st_mtime + 10
+    os.utime(script, (later, later))
+    source_alias_fn([str(script)])
+    assert xession.ctx["x"] == 2
+    assert compile_calls == [str(script), str(script)]
+
+
+@pytest.mark.usefixtures("real_execx")
+def test_source_without_the_cache_writes_none(xession, tmp_path):
+    xession.env["XONSH_CACHE_SCRIPTS"] = False
+    script = tmp_path / "a.xsh"
+    script.write_text("x = 3\n")
+    source_alias_fn([str(script)])
+    assert xession.ctx["x"] == 3
+    cache = os.path.join(xession.env["XONSH_DATA_DIR"], "xonsh_script_cache")
+    assert not os.path.exists(cache)
+
+
+@pytest.mark.usefixtures("real_execx")
+def test_source_parses_a_cached_py_file_as_xonsh(xession, tmp_path):
+    xession.env["SOURCE_LLM_VAR"] = "value"
+    script = tmp_path / "b.py"
+    script.write_text("y = $SOURCE_LLM_VAR\n")
+    for _ in range(2):  # compiled, then from the cache
+        xession.ctx["y"] = None
+        source_alias_fn([str(script)])
+        assert xession.ctx["y"] == "value"
+
+
+@pytest.mark.usefixtures("real_execx")
+def test_source_raises_what_a_cached_file_raises(xession, tmp_path):
+    script = tmp_path / "d.xsh"
+    script.write_text("raise ValueError('boom')\n")
+    for _ in range(2):  # compiled, then from the cache
+        with pytest.raises(ValueError, match="boom"):
+            source_alias_fn([str(script)])
