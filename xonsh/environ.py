@@ -2580,7 +2580,10 @@ class Env(cabc.MutableMapping):
         Note! If env variable wasn't explicitly set (e.g. the value has default value in ``Xettings``)
         it will be not in this list.
         """
-        if self._detyped is not None and not self._overlay_stack:
+        # The cache holds what all threads share: a thread with values of its
+        # own (swap, overlay) neither reads nor fills it.
+        shared = not self._overlay_stack and not self._d._local
+        if shared and self._detyped is not None:
             return self._detyped
         ctx = {}
         items = dict(self._d)
@@ -2606,7 +2609,7 @@ class Env(cabc.MutableMapping):
                 # cannot be detyped
                 continue
             ctx[key] = deval
-        if not self._overlay_stack:
+        if shared:
             self._detyped = ctx
         return ctx
 
