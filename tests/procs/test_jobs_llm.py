@@ -452,3 +452,106 @@ def test_proc_untraced_waitpid_raises_when_requested():
 
     with pytest.raises(ChildProcessError):
         jobs.proc_untraced_waitpid(NoPid(), hang=False, raise_child_process_error=True)
+
+
+# --- job arguments of fg, bg and disown ---------------------------------------
+
+
+class _ResumablePipeline:
+    spec = _FakeSpec()
+
+    def __init__(self, resumed, tid):
+        self.resumed, self.tid = resumed, tid
+
+    def resume(self, job, tee_output=True):
+        self.resumed.append(self.tid)
+
+
+@pytest.fixture
+def three_jobs(xession, thread_local_jobs, monkeypatch):
+    """Jobs 1, 2 and 3; the last one used is 2, the one before it 3."""
+    fresh_jobs, fresh_tasks = thread_local_jobs
+    # bg and disown act on the main thread's table
+    monkeypatch.setattr(jobs, "_tasks_main", fresh_tasks)
+    monkeypatch.setattr(xession, "all_jobs", fresh_jobs, raising=False)
+    xession.env["XONSH_INTERACTIVE"] = False
+    monkeypatch.setattr(jobs, "_continue", lambda job: None)
+    resumed: list[int] = []
+    for tid in (1, 3, 2):
+        fresh_jobs[tid] = {
+            "obj": _FakeProc(),
+            "pids": [1000 + tid],
+            "status": "running",
+            "bg": True,
+            "cmds": [["sleep", "30"]],
+            "pipeline": _ResumablePipeline(resumed, tid),
+        }
+        fresh_tasks.appendleft(tid)
+    return fresh_jobs, fresh_tasks, resumed
+
+
+_JOB_ARGS = [
+    ("1", 1),
+    ("%1", 1),
+    ("+", 2),
+    ("%+", 2),
+    ("%%", 2),
+    ("-", 3),
+    ("%-", 3),
+]
+
+
+@pytest.mark.parametrize("arg, tid", _JOB_ARGS)
+@pytest.mark.parametrize("command", ["fg", "bg", "disown"])
+def test_job_argument_forms(three_jobs, command, arg, tid):
+    fresh_jobs, fresh_tasks, resumed = three_jobs
+    if command == "disown":
+        jobs.disown([arg])
+        assert sorted(fresh_jobs) == sorted({1, 2, 3} - {tid})
+        assert tid not in fresh_tasks
+    else:
+        getattr(jobs, command)([arg])
+        assert resumed == [tid]
+        assert fresh_tasks[0] == tid
+
+
+@pytest.mark.parametrize("arg", ["9", "%9", "%", "%%%", "x", ""])
+@pytest.mark.parametrize("command", ["fg", "bg"])
+def test_job_argument_unknown(three_jobs, command, arg):
+    _, _, resumed = three_jobs
+    assert getattr(jobs, command)([arg]) == ("", f"Invalid job: {arg}\n")
+    assert resumed == []
+
+
+@pytest.mark.parametrize("arg", ["9", "%9", "%", "x"])
+def test_disown_unknown_job_removes_nothing(three_jobs, arg):
+    fresh_jobs, _, _ = three_jobs
+    assert jobs.disown_fn(["1", arg]) == ("", f"'{arg}' is not a valid job ID")
+    assert sorted(fresh_jobs) == [1, 2, 3]
+
+
+@pytest.mark.parametrize("arg", ["-", "%-"])
+@pytest.mark.parametrize("command", ["fg", "bg", "disown"])
+def test_previous_job_with_one_job(three_jobs, command, arg):
+    jobs.disown_fn(["1", "3"])
+    fresh_jobs, _, resumed = three_jobs
+    getattr(jobs, command)([arg])
+    assert sorted(fresh_jobs) == [2]
+    assert resumed == []
+
+
+@pytest.mark.parametrize(
+    "args, left",
+    [
+        (["%1", "%+"], [3]),
+        # "+" and "-" are what they were before the first removal
+        (["%+", "%-"], [1]),
+        # the same job named twice
+        (["%1", "1"], [2, 3]),
+        (["2", "%+", "%%"], [1, 3]),
+    ],
+)
+def test_disown_several_jobs(three_jobs, args, left):
+    fresh_jobs, _, _ = three_jobs
+    jobs.disown(args)
+    assert sorted(fresh_jobs) == left
