@@ -536,3 +536,35 @@ def test_in_place_edit_of_swapped_env_path_does_not_write_os_environ(
     assert env["PATH"] == ["/global"]
     env["PATH"].append("/added")
     assert fake_os_environ["PATH"] == os.pathsep.join(["/global", "/added"])
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ("$P_PATH:/x", ["~/bin", "/a", "/x"]),
+        ("/x:$P_PATH", ["/x", "~/bin", "/a"]),
+        ("$P_PATH", ["~/bin", "/a"]),
+        ("/x:${P_PATH}:/y", ["/x", "~/bin", "/a", "/y"]),
+        (["$P_PATH", "/x"], ["~/bin", "/a", "/x"]),
+        (("/x", "${P_PATH}"), ["/x", "~/bin", "/a"]),
+        ("$P_PATH/x", ["$P_PATH/x"]),
+        ("$OTHER:/x", ["$OTHER", "/x"]),
+    ],
+)
+def test_env_path_assigned_itself_keeps_its_entries(value, expected):
+    value = value.replace(":", os.pathsep) if isinstance(value, str) else value
+    env = Env(P_PATH=["~/bin", "/a"])
+    env["P_PATH"] = value
+    assert env["P_PATH"]._l == expected
+    env["P_PATH"] = ["~/bin", "/a"]
+    with env.swap(P_PATH=value):
+        assert env["P_PATH"]._l == expected
+    assert env["P_PATH"]._l == ["~/bin", "/a"]
+
+
+@pytest.mark.parametrize("name", ["CDPATH", "XONSH_COMPLETER_DIRS"])
+def test_env_path_default_assigned_itself_keeps_its_entries(name):
+    held = list(Env()[name])
+    env = Env()
+    env[name] = os.pathsep.join([f"${name}", "/x"])
+    assert env[name]._l == [*held, "/x"]
