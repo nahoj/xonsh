@@ -1,0 +1,23 @@
+docs/aliases.rst
+  s_20752ade8751df::t_30db10eeb27f34 347,350-355,360-361,372-373
+tests/procs/test_jobs_llm.py
+  s_20752ade8751df::t_8e15ae44c467b2 455-557
+xonsh/procs/jobs.py
+  s_20752ade8751df::t_266b386e8941f2 596-615,625,629-630,655-658,668-669,688,702,711-719,721-722
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "57bf96fa4eddd2bd0bb48c82f306a5663b841100",
+  "prompts": {},
+  "sessions": {
+    "s_20752ade8751df": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "baf62877-9ad2-47af-b082-0a839210f1b8",
+        "model": "unknown"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    }
+  }
+}
