@@ -1,0 +1,21 @@
+tests/procs/test_pipelines_llm.py
+  s_20752ade8751df::t_82971f1ea773ce 3-8,92-136
+xonsh/procs/pipelines.py
+  s_20752ade8751df::t_d89cead03883f1 198-201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0bbf7f9266c54a083800b415b80864a0e70804e9",
+  "prompts": {},
+  "sessions": {
+    "s_20752ade8751df": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "baf62877-9ad2-47af-b082-0a839210f1b8",
+        "model": "unknown"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    }
+  }
+}
