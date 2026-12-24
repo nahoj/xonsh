@@ -593,6 +593,26 @@ def jobs(args, stdin=None, stdout=sys.stdout, stderr=None):
     return None, None
 
 
+def _read_job_arg(arg: str) -> int | None:
+    """Return the number of the job that ``arg`` names, ``None`` if there is none.
+
+    ``N`` and ``%N`` are job ``N``; ``+``, ``%+`` and ``%%`` the last job used;
+    ``-`` and ``%-`` the one before it.
+    """
+    spec = arg.removeprefix("%")
+    tasks = get_tasks()
+    try:
+        if spec in ("+", "%"):  # "%" is what is left of "%%"
+            tid = tasks[0]
+        elif spec == "-":
+            tid = tasks[1]
+        else:
+            tid = int(spec)
+    except (ValueError, IndexError):
+        return None
+    return tid if tid in get_jobs() else None
+
+
 def resume_job(args, wording: tp.Literal["fg", "bg"]):
     """
     used by fg and bg to resume a job either in the foreground or in the background.
@@ -602,20 +622,12 @@ def resume_job(args, wording: tp.Literal["fg", "bg"]):
     if len(tasks) == 0:
         return "", "There are currently no suspended jobs"
 
+    tid: int | None
     if len(args) == 0:
         tid = tasks[0]  # take the last manipulated task by default
     elif len(args) == 1:
-        try:
-            if args[0] == "+":  # take the last manipulated task
-                tid = tasks[0]
-            elif args[0] == "-":  # take the second to last manipulated task
-                tid = tasks[1]
-            else:
-                tid = int(args[0])
-        except (ValueError, IndexError):
-            return "", f"Invalid job: {args[0]}\n"
-
-        if tid not in get_jobs():
+        tid = _read_job_arg(args[0])
+        if tid is None:
             return "", f"Invalid job: {args[0]}\n"
     else:
         return "", f"{wording} expects 0 or 1 arguments, not {len(args)}\n"
@@ -640,9 +652,10 @@ def fg(args, stdin=None):
     """
     xonsh command: fg
 
-    Bring the currently active job to the foreground, or, if a single number is
-    given as an argument, bring that job to the foreground. Additionally,
-    specify "+" for the most recent job and "-" for the second most recent job.
+    Bring the currently active job to the foreground, or, if a single job is
+    given as an argument, bring that job to the foreground. A job is its number
+    ("2" or "%2"), "+" for the most recent job ("%+" or "%%" too) or "-" for
+    the second most recent job ("%-" too).
     """
     return resume_job(args, wording="fg")
 
@@ -652,7 +665,8 @@ def bg(args, stdin=None):
     """xonsh command: bg
 
     Resume execution of the currently active job in the background, or, if a
-    single number is given as an argument, resume that job in the background.
+    single job is given as an argument, resume that job in the background.
+    A job is named as for ``fg``.
     """
     res = resume_job(args, wording="bg")
     if res is None:
@@ -671,9 +685,7 @@ def job_id_completer(xsh, **_):
 
 @use_main_jobs()
 def disown_fn(
-    job_ids: Annotated[
-        tp.Sequence[int], Arg(type=int, nargs="*", completer=job_id_completer)
-    ],
+    job_ids: Annotated[tp.Sequence[str], Arg(nargs="*", completer=job_id_completer)],
     force_auto_continue=False,
 ):
     """Remove the specified jobs from the job table; the shell will no longer
@@ -687,7 +699,7 @@ def disown_fn(
     Parameters
     ----------
     job_ids
-        Jobs to act on or none to disown the current job
+        Jobs to act on, named as for ``fg``, or none to disown the current job
     force_auto_continue : -c, --continue
         Automatically continue stopped jobs when they are disowned, equivalent to setting $AUTO_CONTINUE=True
     """
@@ -696,13 +708,18 @@ def disown_fn(
     if len(tasks) == 0:
         return "", "There are no active jobs"
 
+    # Read every argument before removing a job: "+" and "-" change with each
+    # removal. Without arguments, use the active task.
+    tids = []
+    for arg in job_ids or ["+"]:
+        tid = _read_job_arg(arg)
+        if tid is None:
+            return "", f"'{arg}' is not a valid job ID"
+        tids.append(tid)
+
     messages = []
-    # if args.job_ids is empty, use the active task
-    for tid in job_ids or [tasks[0]]:
-        try:
-            current_task = get_task(tid)
-        except KeyError:
-            return "", f"'{tid}' is not a valid job ID"
+    for tid in dict.fromkeys(tids):  # a job named twice is removed once
+        current_task = get_task(tid)
 
         auto_cont = XSH.env.get("AUTO_CONTINUE", False)
         if auto_cont or force_auto_continue:

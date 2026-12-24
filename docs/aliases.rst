@@ -344,14 +344,21 @@ Display a list of all current jobs.
 
 ``fg``
 --------------------
-Bring the currently active job to the foreground, or, if a single number is
+Bring the currently active job to the foreground, or, if a single job is
 given as an argument, bring that job to the foreground.
+
+A job is named by:
+
+* ``N`` or ``%N``: job number ``N``
+* ``+``, ``%+`` or ``%%``: the last job used
+* ``-`` or ``%-``: the one before it
 
 
 ``bg``
 --------------------
 Resume execution of the currently active job in the background, or, if a
-single number is given as an argument, resume that job in the background.
+single job is given as an argument, resume that job in the background. A job
+is named as for ``fg``.
 
 
 ``disown``
@@ -362,7 +369,8 @@ command which is as follows:
 Remove the specified jobs from the job table; the shell will no longer
 report their status, and will not complain if you try to exit an
 interactive shell with them running or stopped. If no job is specified,
-disown the current job.
+disown the current job. Jobs are named as for ``fg``; all of them are read
+before any is removed.
 If the jobs are currently stopped and the $AUTO_CONTINUE option is set
 ($AUTO_CONTINUE = True), a warning is printed containing information about
 how to make them running after they have been disowned. If one of the
