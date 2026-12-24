@@ -421,3 +421,39 @@ def test_alias_writes_to_its_pipe_after_sys_stdout_is_replaced_under_a_running_o
     assert out == "hello"
     assert tee.getvalue() == ""
     assert sys.stdout is process_stdout
+
+
+# ── ProcProxyThread: the caller's env overlay reaches the new thread ─────
+
+
+def test_alias_thread_sees_the_overlay_of_its_caller(xession):
+    seen = []
+    running, checked = threading.Event(), threading.Event()
+
+    def inner(args, env):
+        seen.append(xession.env.get("X"))
+        env["Y"] = "inner"
+        seen.append(xession.env.get("Y"))
+        running.set()
+        checked.wait(timeout=30)
+        return 0
+
+    outer_env = {}
+    with xession.env.swap(overlay=outer_env):
+        with patch.object(ProcProxyThread, "start"):
+            proc = ProcProxyThread(
+                f=inner, args=[], stdin=None, stdout=None, stderr=None, env={}
+            )
+        proc.spec = _make_fake_spec(last_in_pipeline=True)
+        # set after the start: the dict is shared, not copied
+        outer_env["X"] = "1"
+        thread = threading.Thread(target=proc.run)
+        thread.start()
+        try:
+            assert running.wait(timeout=30)
+            # the thread's own overlay does not reach its caller
+            assert xession.env.get("Y") is None
+        finally:
+            checked.set()
+            thread.join(timeout=30)
+    assert seen == ["1", "inner"]
