@@ -2486,6 +2486,18 @@ DELETE_VAR = _DeleteVarSentinel()
 _VAR_PATTERN_LOCK = threading.Lock()
 
 
+class _SwappedValues(dict):
+    """A thread's swapped values, plus its stack of overlays.
+
+    The stack is a copy but the dicts in it are not, so that a later change
+    to an overlay is seen by the other thread.
+    """
+
+    def __init__(self, values, overlays):
+        super().__init__(values)
+        self.overlays = overlays
+
+
 class Env(cabc.MutableMapping):
     """A xonsh environment, whose variables have limited typing.
     Most variables are, by default, strings.
@@ -2875,10 +2887,17 @@ class Env(cabc.MutableMapping):
                 raise exception
 
     def get_swapped_values(self):
-        return self._d.get_local_overrides()
+        """Return this thread's swapped values and overlays, for a new thread."""
+        return _SwappedValues(self._d.get_local_overrides(), list(self._overlay_stack))
 
     def set_swapped_values(self, swapped_values):
+        """Install in this thread what ``get_swapped_values`` returned in another.
+
+        A plain dict leaves the overlays as they are.
+        """
         self._d.set_local_overrides(swapped_values)
+        if isinstance(swapped_values, _SwappedValues):
+            self._overlay_local.stack = list(swapped_values.overlays)
 
     #
     # Mutable mapping interface
