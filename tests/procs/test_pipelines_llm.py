@@ -1,5 +1,11 @@
 """LLM-generated tests for ``xonsh.procs.pipelines``."""
 
+import os
+import select
+import subprocess
+import sys
+import time
+
 from xonsh.procs.pipelines import CommandPipeline
 from xonsh.pytest.tools import skip_if_on_windows
 
@@ -83,3 +89,48 @@ def test_returncode_poll_failure_trace(xonsh_session, monkeypatch, capsys):
     monkeypatch.setitem(xonsh_session.env, "XONSH_SUBPROC_TRACE", 1)
     assert pipeline.returncode is None
     assert "simulated poll failure" in capsys.readouterr().err
+
+
+@skip_if_on_windows
+def test_suspend_key_is_kept_after_a_capture(tmp_path):
+    """A ``PopenThread`` disables the terminal's suspend key while it runs. The
+    state restored after ``$(...)`` was saved after that, so ^Z stayed disabled.
+    """
+    result = tmp_path / "result"
+    code = f"""
+import termios
+def susp():
+    return termios.tcgetattr(0)[6][termios.VSUSP]
+before = susp()
+x = $(echo hi)
+with open({str(result)!r}, "w") as f:
+    f.write(repr((before, susp())))
+"""
+    # A new session whose controlling terminal is the pseudo-terminal.
+    launch = (
+        "import os, sys; os.login_tty(0); "
+        "os.execv(sys.executable, [sys.executable, *sys.argv[1:]])"
+    )
+    args = ["-m", "xonsh", "--no-rc", "--interactive", "-c", code]
+    env = dict(os.environ, HOME=str(tmp_path), XDG_DATA_HOME=str(tmp_path))
+    master, slave = os.openpty()
+    try:
+        proc = subprocess.Popen(
+            [sys.executable, "-c", launch, *args], stdin=slave, env=env, cwd=tmp_path
+        )
+        os.close(slave)
+        output = b""
+        deadline = time.monotonic() + 60
+        while proc.poll() is None and time.monotonic() < deadline:
+            if select.select([master], [], [], 0.1)[0]:
+                try:
+                    output += os.read(master, 4096)
+                except OSError:  # the child closed the terminal
+                    proc.wait(timeout=60)
+        proc.kill()
+        proc.wait()
+    finally:
+        os.close(master)
+    assert result.exists(), output.decode(errors="replace")
+    before, after = eval(result.read_text())
+    assert after == before
