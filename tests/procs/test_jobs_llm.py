@@ -7,11 +7,15 @@ terminal, so the tests here focus on the platform-independent helpers:
 """
 
 import collections
+import os
+import subprocess
 import sys
+import threading
 
 import pytest
 
 from xonsh.procs import jobs
+from xonsh.procs.posix import PopenThread
 from xonsh.pytest.tools import skip_if_on_windows
 
 
@@ -452,6 +456,92 @@ def test_proc_untraced_waitpid_raises_when_requested():
 
     with pytest.raises(ChildProcessError):
         jobs.proc_untraced_waitpid(NoPid(), hang=False, raise_child_process_error=True)
+
+
+def _failing_popen():
+    """A ``Popen`` whose process has ended or is about to, not reaped."""
+    popen = subprocess.Popen(
+        [sys.executable, "-c", "raise SystemExit(5)"], stdout=subprocess.PIPE
+    )
+    with popen.stdout:
+        popen.stdout.read()
+    return popen
+
+
+def _popen_thread(popen):
+    """A ``PopenThread`` around ``popen``, without its thread."""
+    proc = PopenThread.__new__(PopenThread)
+    proc.proc = popen
+    proc.pid = popen.pid
+    return proc
+
+
+@skip_if_on_windows
+@pytest.mark.parametrize("wrap", [lambda popen: popen, _popen_thread])
+@pytest.mark.parametrize("hang", [True, False])
+def test_proc_untraced_waitpid_excludes_a_concurrent_poll(wrap, hang, monkeypatch):
+    """A ``poll()`` between the waitpid and the assignment of the return code
+    does not set it to 0."""
+    popen = _failing_popen()
+    proc = wrap(popen)
+    real_waitpid = os.waitpid
+    reaped, polled = threading.Event(), threading.Event()
+
+    def waitpid(pid, options):
+        result = real_waitpid(pid, options)
+        if result[0] == popen.pid:
+            reaped.set()
+            polled.wait(timeout=30)
+        return result
+
+    def reap():
+        while popen.returncode is None:
+            jobs.proc_untraced_waitpid(proc, hang)
+
+    thread = threading.Thread(target=reap)
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "waitpid", waitpid)
+        thread.start()
+        try:
+            assert reaped.wait(timeout=30)
+            assert popen.poll() is None
+        finally:
+            polled.set()
+            thread.join(timeout=30)
+    assert popen.returncode == 5
+
+
+@skip_if_on_windows
+@pytest.mark.parametrize("wrap", [lambda popen: popen, _popen_thread])
+def test_proc_untraced_waitpid_without_hang_does_not_wait_for_the_lock(wrap):
+    popen = _failing_popen()
+    results = []
+    thread = threading.Thread(
+        target=lambda: results.append(
+            jobs.proc_untraced_waitpid(
+                wrap(popen), hang=False, raise_child_process_error=True
+            )
+        ),
+        daemon=True,
+    )
+    with popen._waitpid_lock:
+        thread.start()
+        thread.join(timeout=30)
+        assert not thread.is_alive()
+    assert results == [{"backgrounded": False, "signal": None, "signal_name": None}]
+    assert popen.returncode is None
+    # The lock is free again: the process is still there to reap.
+    jobs.proc_untraced_waitpid(wrap(popen), hang=True)
+    assert popen.returncode == 5
+
+
+@skip_if_on_windows
+def test_proc_untraced_waitpid_releases_the_lock_on_an_error():
+    popen = _failing_popen()
+    popen.wait()
+    with pytest.raises(ChildProcessError):
+        jobs.proc_untraced_waitpid(popen, hang=True, raise_child_process_error=True)
+    assert not popen._waitpid_lock.locked()
 
 
 # --- job arguments of fg, bg and disown ---------------------------------------

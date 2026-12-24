@@ -61,6 +61,14 @@ def proc_untraced_waitpid(proc, hang, task=None, raise_child_process_error=False
      * https://www.linusakesson.net/programming/tty/
      * http://curiousthing.org/sigttin-sigttou-deep-dive-linux
      * https://www.gnu.org/software/libc/manual/html_node/Job-Control-Signals.html
+
+    Threads
+    =======
+
+    ``Popen.poll()`` in another thread, between ``os.waitpid`` and the assignment of
+    ``returncode`` here, would find no child and set the return code to ``0``. So both are
+    done under the lock that ``Popen`` takes for its own ``waitpid``. Without ``hang``,
+    when another thread holds it, nothing is known yet: the process reads as unchanged.
     """
 
     info = {"backgrounded": False, "signal": None, "signal_name": None}
@@ -79,6 +87,27 @@ def proc_untraced_waitpid(proc, hang, task=None, raise_child_process_error=False
         else:
             return info
 
+    lock = _get_waitpid_lock(proc)
+    if lock is None:
+        return _waitpid_and_update(proc, hang, task, raise_child_process_error, info)
+    if not lock.acquire(blocking=hang):
+        return info
+    try:
+        return _waitpid_and_update(proc, hang, task, raise_child_process_error, info)
+    finally:
+        lock.release()
+
+
+def _get_waitpid_lock(proc):
+    """The lock of a ``Popen``, or of the one a ``PopenThread`` wraps, if any."""
+    lock = getattr(proc, "_waitpid_lock", None)
+    if lock is None:
+        lock = getattr(getattr(proc, "proc", None), "_waitpid_lock", None)
+    return lock
+
+
+def _waitpid_and_update(proc, hang, task, raise_child_process_error, info):
+    """The part of ``proc_untraced_waitpid`` that is done under the lock."""
     try:
         """
         The WUNTRACED flag indicates that the caller wishes to wait for stopped or terminated
