@@ -641,3 +641,55 @@ def test_var_pattern_first_in_env_order_wins():
     assert env._find_var_pattern_name("A_PATH") == "XONSH_ENV_PATTERN_PATH"
     env["MINE_PATTERN"] = VarPattern(r"\w*PATH$", "str")
     assert env._find_var_pattern_name("A_PATH") == "MINE_PATTERN"
+
+
+def _run_in_thread(func):
+    """Return what ``func`` returns in a thread of its own."""
+    result = []
+    thread = threading.Thread(target=lambda: result.append(func()))
+    thread.start()
+    thread.join(timeout=30)
+    return result[0]
+
+
+def test_detype_does_not_share_a_swapped_value_with_other_threads():
+    env = Env(A="global")
+    swapped, checked = threading.Event(), threading.Event()
+    own = []
+
+    def swapper():
+        with env.swap(A="swapped"):
+            own.append(env.detype()["A"])
+            swapped.set()
+            checked.wait(timeout=30)
+        own.append(env.detype()["A"])
+
+    thread = threading.Thread(target=swapper)
+    thread.start()
+    try:
+        assert swapped.wait(timeout=30)
+        assert env.detype()["A"] == "global"
+    finally:
+        checked.set()
+        thread.join(timeout=30)
+    assert own == ["swapped", "global"]
+    assert env.detype()["A"] == "global"
+
+
+def test_detype_sees_the_values_given_to_a_thread():
+    env = Env(A="global")
+    with env.swap(A="swapped"):
+        values = env.get_swapped_values()
+    env.detype()  # fills the cache
+
+    def child():
+        env.set_swapped_values(values)
+        return env.detype()["A"]
+
+    assert _run_in_thread(child) == "swapped"
+    assert env.detype()["A"] == "global"
+
+
+def test_detype_is_cached_for_a_thread_without_values_of_its_own():
+    env = Env(A="global")
+    assert env.detype() is env.detype()
