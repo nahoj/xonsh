@@ -642,6 +642,12 @@ class SubprocSpec:
             self.prep_preexec_fn(kwargs, pipeline_group=pipeline_group)
             self._fix_null_cmd_bytes()
             p = self._run_binary(kwargs)
+            if not self.last_in_pipeline:
+                # The child has its copy of the pipe: once the shell's is closed
+                # too, the next command gets EOF as soon as this one ends. An
+                # alias writes to the shell's descriptor, closed when it ends.
+                for ch in self.pipe_channels:
+                    ch.close_writer()
         p.spec = self
         p.last_in_pipeline = self.last_in_pipeline
         p.captured_stdout = self.captured_stdout
