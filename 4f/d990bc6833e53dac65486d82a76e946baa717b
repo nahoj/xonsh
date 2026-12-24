@@ -1,0 +1,21 @@
+tests/procs/test_proxies_llm.py
+  s_20752ade8751df::t_1564bfc260a51b 6,323-324,426-459
+xonsh/environ.py
+  s_20752ade8751df::t_a8b12773f403ad 2489-2500,2890-2891,2894-2897,2899-2900
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4fd990bc6833e53dac65486d82a76e946baa717b",
+  "prompts": {},
+  "sessions": {
+    "s_20752ade8751df": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "baf62877-9ad2-47af-b082-0a839210f1b8",
+        "model": "unknown"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    }
+  }
+}
