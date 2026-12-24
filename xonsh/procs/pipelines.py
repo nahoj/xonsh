@@ -195,6 +195,10 @@ class CommandPipeline:
                 mod.decorate_spec_pre_run(self, spec, i)
             if self.starttime is None:
                 self.starttime = time.time()
+            if pipeline_group is None and not spec.is_proxy and not background:
+                # Before the start: a PopenThread disables the suspend key, and
+                # ``_return_terminal`` would then put that state back.
+                self._save_term_state()
             try:
                 proc = spec.run(pipeline_group=pipeline_group)
             except Exception:
@@ -224,7 +228,6 @@ class CommandPipeline:
                     pipeline_group, background
                 ):
                     self.term_pgid = pipeline_group
-                    self._save_term_state()
             self.procs.append(proc)
         self.proc = self.procs[-1]
         self._pgid = pipeline_group  # process group for interrupt handling
