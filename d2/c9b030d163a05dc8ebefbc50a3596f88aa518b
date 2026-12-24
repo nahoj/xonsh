@@ -1,0 +1,21 @@
+tests/test_foreign_shells_llm.py
+  s_20752ade8751df::t_77051f5e94d45f 405-460
+xonsh/foreign_shells.py
+  s_20752ade8751df::t_cacc2d36d73068 461-496,502-506
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d2c9b030d163a05dc8ebefbc50a3596f88aa518b",
+  "prompts": {},
+  "sessions": {
+    "s_20752ade8751df": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "baf62877-9ad2-47af-b082-0a839210f1b8",
+        "model": "unknown"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    }
+  }
+}
