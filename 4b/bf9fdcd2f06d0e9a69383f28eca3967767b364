@@ -1,0 +1,21 @@
+tests/procs/test_specs_llm.py
+  s_20752ade8751df::t_b0587b267efe04 1-80
+xonsh/procs/specs.py
+  s_20752ade8751df::t_25c81996c7d234 645-650
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4bbf9fdcd2f06d0e9a69383f28eca3967767b364",
+  "prompts": {},
+  "sessions": {
+    "s_20752ade8751df": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "baf62877-9ad2-47af-b082-0a839210f1b8",
+        "model": "unknown"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    }
+  }
+}
