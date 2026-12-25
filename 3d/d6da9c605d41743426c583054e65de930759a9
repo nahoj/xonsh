@@ -1,0 +1,66 @@
+tests/test_environ_llm.py
+  s_a2d4fd01b7e539::t_f7f86271152c1d 399-400,403-404,409-410,420,427,430,432,435,444,445,456,461-462,464
+  s_a2d4fd01b7e539::t_7b01e69c0e97e1 451,456,461,462,464
+  s_20752ade8751df::t_1218802f762a7f 399-400
+  s_20752ade8751df::t_07bc8bcb672ff2 4,9,399-400,401-470
+xonsh/environ.py
+  s_20752ade8751df::t_0703774671e64d 2473-2476,2508,2666-2678,2680-2683,2685-2688,2690-2699,2702-2706,2709-2710,3193-3194,3206-3207,3220-3223,3229,3232-3237,3256,3285,3299-3300
+xonsh/pytest/tools.py
+  s_20752ade8751df::t_1b2ddd6f500ba1 191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3dd6da9c605d41743426c583054e65de930759a9",
+  "prompts": {},
+  "sessions": {
+    "s_20752ade8751df": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "baf62877-9ad2-47af-b082-0a839210f1b8",
+        "model": "unknown"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    },
+    "s_5515ad6d6b55a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "55343ca2-dddc-45c1-8344-e40934574c97",
+        "model": "unknown"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    },
+    "s_9aea1ebc7d7d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee13f953-c4ee-4c99-a1f9-758f7a4bbefb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    },
+    "s_a2d4fd01b7e539": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ea3c0668-a8e8-4717-b375-f25e54edb4ff",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    },
+    "s_d90dcecb455c7c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "61613276-b479-4767-a9ed-d0ef7943fa66",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    },
+    "s_ec31e1a3857a17": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3d6a9b75-225d-48ad-8c9e-b124818f5fb5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Claude <nahoj@crans.org>"
+    }
+  }
+}
